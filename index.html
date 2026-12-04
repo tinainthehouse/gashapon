@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>我的扭蛋機</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="扭蛋機">
@@ -14,6 +14,8 @@
 :root[data-theme="dark"]{--bg:#1c1830;--ink:#f1edfb;--card:#2a2444;--line:#41396a;--sub:#a49cc6}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
+@supports(height:100dvh){html,body{height:100dvh}}
+html{touch-action:manipulation}
 body{background:var(--bg);color:var(--ink);font-family:"Zen Maru Gothic","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;display:flex;flex-direction:column;align-items:center;overflow:hidden;user-select:none;-webkit-user-select:none}
 header{width:100%;max-width:440px;padding:12px 20px 0;text-align:center}
 h1{margin:0;font-size:22px;font-weight:900}
@@ -153,11 +155,14 @@ o.sort(function(a,b){return b.y-a.y||a.s-b.s});return o})();
 function balls(){var n=Math.min(S.pool.length,POS.length),h="";for(var i=0;i<n;i++){var p=POS[i];h+='<div class="ball" style="left:'+p.x+'px;top:'+p.y+'px;--dx:'+p.dx+';--dy:'+p.dy+';--r:'+p.r+';background:radial-gradient(circle at 35% 30%,#ffffff55,'+p.c+' 55%),'+p.c+'"></div>'}
 $("balls").innerHTML=h}
 function render(){$("title").textContent=S.title||"我的扭蛋機";document.title=S.title||"我的扭蛋機";$("count").textContent=S.pool.length?"機台裡還有 "+S.pool.length+" 顆，往下拖一下旋鈕":"機台是空的，請到管理頁新增獎項";balls();theme()}
-function fit(){var s=Math.min(1,($("main").clientHeight-8)/H);$("machine").style.transform="scale("+s+")"}
+function fit(){var m=$("main"),s=Math.min((m.clientWidth-16)/300,(m.clientHeight-8)/H,1.8);$("machine").style.transform="scale("+s+")"}
 window.addEventListener("resize",fit);
 function spin(){var k=$("knob");k.classList.remove("drag");k.style.transform="rotate(720deg)";setTimeout(function(){k.classList.add("drag");k.style.transform="";void k.offsetWidth;k.classList.remove("drag")},700)}
+function zoomed(){var v=window.visualViewport;return !!v&&v.scale>1.02}
 function draw(){
 if(busy)return;
+if(zoomed()){note("畫面放大中，縮小回原大小才能抽獎");setTimeout(render,2500);return}
+reload();
 if(!S.pool.length){$("count").textContent="機台是空的，請到管理頁新增獎項";return}
 busy=true;$("bDraw").disabled=true;
 var i=Math.floor(Math.random()*S.pool.length),name=S.pool[i],col=CAPS[Math.floor(Math.random()*CAPS.length)];
@@ -181,11 +186,13 @@ r.showModal()}
 $("rok").onclick=function(){$("res").close()};
 $("res").addEventListener("close",function(){busy=false;$("bDraw").disabled=false});
 // short drag: fires after about 24px
-var sy=null,fired=false,knob=$("knob"),mc=$("machine");
-mc.addEventListener("pointerdown",function(e){if(busy)return;sy=e.clientY;fired=false;knob.classList.add("drag");try{mc.setPointerCapture(e.pointerId)}catch(x){}});
-mc.addEventListener("pointermove",function(e){if(sy===null||fired)return;var dy=Math.max(0,e.clientY-sy);knob.style.transform="rotate("+Math.min(dy,24)*7+"deg)";if(dy>=24){fired=true;draw()}});
-function end(){if(sy===null)return;sy=null;if(!fired){knob.classList.remove("drag");knob.style.transform=""}}
+var sy=null,fired=false,ptrs={},np=0,knob=$("knob"),mc=$("machine");
+function resetKnob(){sy=null;knob.classList.remove("drag");knob.style.transform=""}
+mc.addEventListener("pointerdown",function(e){ptrs[e.pointerId]=1;np=Object.keys(ptrs).length;if(np>1||busy||zoomed()){fired=true;resetKnob();return}sy=e.clientY;fired=false;knob.classList.add("drag");try{mc.setPointerCapture(e.pointerId)}catch(x){}});
+mc.addEventListener("pointermove",function(e){if(sy===null||fired||np>1)return;var dy=Math.max(0,e.clientY-sy);knob.style.transform="rotate("+Math.min(dy,24)*7+"deg)";if(dy>=24){fired=true;draw()}});
+function end(e){delete ptrs[e.pointerId];np=Object.keys(ptrs).length;if(sy===null)return;sy=null;if(!fired)resetKnob()}
 mc.addEventListener("pointerup",end);mc.addEventListener("pointercancel",end);
+["gesturestart","gesturechange"].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()})});
 $("bDraw").onclick=draw;
 document.addEventListener("keydown",function(e){if(e.code==="Space"&&!document.querySelector("dialog[open]")){e.preventDefault();draw()}});
 // list
@@ -197,11 +204,13 @@ u.textContent="";
 if(!src.length){var e=document.createElement("div");e.className="empty";e.textContent=tab===1?"機台是空的，請到管理頁新增獎項":"還沒有抽獎紀錄";u.appendChild(e)}
 else{var f=document.createDocumentFragment();src.forEach(function(n,i){var li=document.createElement("li"),a=document.createElement("span"),b=document.createElement("small");a.textContent=n;b.textContent=right[i];li.appendChild(a);li.appendChild(b);f.appendChild(li)});u.appendChild(f)}
 $("t1").classList.toggle("on",tab===1);$("t2").classList.toggle("on",tab===2)}
-$("bList").onclick=function(){tab=1;list();$("lst").showModal()};
+$("bList").onclick=function(){tab=1;reload();list();$("lst").showModal()};
 $("t1").onclick=function(){tab=1;list()};$("t2").onclick=function(){tab=2;list()};
 $("lx").onclick=function(){$("lst").close()};
-function reload(){try{var r=localStorage.getItem(KEY);if(r){S=Object.assign(S,JSON.parse(r));render()}}catch(e){}}
-document.addEventListener("visibilitychange",function(){if(!document.hidden&&!busy)reload()});
+function reload(){if(busy)return;try{var r=localStorage.getItem(KEY);if(r){S=Object.assign(S,JSON.parse(r));render();if($("lst").open)list()}}catch(e){}}
+document.addEventListener("visibilitychange",function(){if(!document.hidden)reload()});
+window.addEventListener("pageshow",reload);window.addEventListener("focus",reload);
+window.addEventListener("storage",function(e){if(e.key===KEY)reload()});
 $("bear1").src=IMG.b1;$("paw").src=IMG.b3;
 render();fit();
 })();
