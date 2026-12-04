@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>扭蛋機管理</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{--bg:#fbf6e6;--ink:#2b2540;--card:#fff;--line:#d9d2e8;--sub:#7a7295;--ol:#1c1b22;--m:#f7c948;--md:#d9a423;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1830;--ink:#f1edfb;--card:#2a2444;--line:#41396a;--sub:#a49cc6}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Zen Maru Gothic","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+.wrap{max-width:480px;margin:0 auto;padding:18px 18px 40px}
+h1{margin:0 0 4px;font-size:22px;font-weight:900}
+.note{margin:0 0 16px;color:var(--sub);font-size:14px;line-height:1.5}
+.card{background:var(--card);border:3px solid var(--ol);border-radius:22px;padding:16px;margin-bottom:16px}
+label{display:block;margin:12px 0 6px;font-size:14px;font-weight:700;color:var(--sub)}
+label:first-child{margin-top:0}
+textarea,input[type=text]{width:100%;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font:500 16px inherit;font-family:inherit;background:transparent;color:var(--ink)}
+textarea{height:260px;resize:vertical}
+.meta{margin:6px 0 0;font-size:14px;color:var(--sub)}
+.chk{display:flex;align-items:center;gap:8px;margin-top:14px}
+.chk input{width:20px;height:20px;accent-color:var(--md)}
+.chk label{margin:0;color:var(--ink);font-size:15px}
+.chips{display:flex;gap:10px}
+.chip{width:34px;height:34px;border-radius:50%;border:3px solid var(--ol);cursor:pointer;opacity:.6}
+.chip.on{opacity:1;box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--ink)}
+.row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.btn{flex:1;min-width:120px;border:3px solid var(--ol);background:var(--card);color:var(--ink);border-radius:24px;padding:12px 16px;font:900 16px inherit;font-family:inherit;cursor:pointer;box-shadow:0 4px 0 var(--ol);text-align:center;text-decoration:none}
+.btn.p{background:var(--m);color:var(--ol)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ol)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--md);outline-offset:2px}
+#msg{min-height:22px;margin:10px 0 0;font-weight:700;font-size:15px}
+dialog{width:min(92vw,380px);border:3px solid var(--ol);border-radius:24px;padding:20px;background:var(--card);color:var(--ink);font-family:inherit}
+dialog::backdrop{background:#150f2699}
+dialog h2{margin:0 0 10px;font-size:18px}
+dialog p{margin:0;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>扭蛋機管理</h1>
+<p class="note">在這裡改標題、獎項和數量，扭蛋機頁面就不會誤觸。改完在同一支手機的同一個瀏覽器打開扭蛋機，就會看到新內容。</p>
+
+<div class="card">
+<label for="tin">扭蛋機標題</label>
+<input type="text" id="tin" maxlength="24">
+<label for="ta">獎項（一行一個，可寫「饅頭 * 10」，最多 2000 顆）</label>
+<textarea id="ta"></textarea>
+<p class="meta" id="total"></p>
+<div class="chk"><input type="checkbox" id="rm"><label for="rm">抽出後從機台移除</label></div>
+<label>機台顏色</label>
+<div class="chips" id="chips"></div>
+<div class="row"><button class="btn p" id="save">儲存並重來</button></div>
+<p id="msg" role="status"></p>
+</div>
+
+<div class="card">
+<p class="meta" id="now" style="margin:0 0 4px"></p>
+<div class="row" style="margin-top:8px"><button class="btn" id="reset">全部放回並清空紀錄</button><a class="btn" href="index.html">回扭蛋機</a></div>
+</div>
+</div>
+
+<dialog id="cfm"><h2>確定要重來嗎？</h2><p>所有抽出的獎項會放回機台，抽獎紀錄也會清空。</p><div class="row"><button class="btn" id="cn">取消</button><button class="btn p" id="cy">重來</button></div></dialog>
+
+<script>
+(function(){
+var KEY="gashapon-v1",MAX=2000;
+var THEMES=[["#f7c948","#d9a423"],["#f58fb0","#d4688e"],["#6fb4f0","#438ccc"],["#7ed48a","#56ac62"],["#f59a4a","#d17824"]];
+var S={title:"今天吃什麼？",text:"滷肉飯 * 2\n牛肉麵 * 2\n便當\n火鍋\n拉麵\n珍珠奶茶 * 3",remove:true,theme:0,pool:null,hist:[]};
+var $=function(i){return document.getElementById(i)},tmp=0;
+function load(){try{var r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}}
+function parse(t){var out=[];t.split(/\n/).forEach(function(l){l=l.trim();if(!l||out.length>=MAX)return;var m=l.match(/^(.+?)\s*[*＊×]\s*(\d+)$/),n=m?m[1]:l,c=m?+m[2]:1;c=Math.min(c,MAX-out.length);for(var i=0;i<c;i++)out.push(n)});return out}
+function theme(i){var t=THEMES[i]||THEMES[0],r=document.documentElement.style;r.setProperty("--m",t[0]);r.setProperty("--md",t[1])}
+function mark(){[].forEach.call($("chips").children,function(c,i){c.classList.toggle("on",i===tmp)});theme(tmp)}
+function total(){var n=parse($("ta").value).length;$("total").textContent="目前寫了 "+n+" 顆"+(n>=MAX?"（已達上限）":"")}
+function now(){var p=S.pool||parse(S.text);$("now").textContent="扭蛋機目前剩 "+p.length+" 顆，已抽 "+S.hist.length+" 次"}
+function msg(t){$("msg").textContent=t}
+THEMES.forEach(function(t,i){var b=document.createElement("button");b.className="chip";b.style.background=t[0];b.setAttribute("aria-label","顏色 "+(i+1));b.onclick=function(){tmp=i;mark()};$("chips").appendChild(b)});
+load();
+if(typeof S.theme!=="number"||S.theme>=THEMES.length)S.theme=0;
+$("tin").value=S.title;$("ta").value=S.text;$("rm").checked=S.remove;tmp=S.theme;mark();total();now();
+$("ta").addEventListener("input",total);
+$("save").onclick=function(){
+S.title=$("tin").value.trim()||"我的扭蛋機";S.text=$("ta").value;S.remove=$("rm").checked;S.theme=tmp;S.pool=parse(S.text);
+if(save()){msg("已儲存，扭蛋機已更新");now()}else msg("儲存失敗，請確認瀏覽器沒有開無痕模式")};
+$("reset").onclick=function(){$("cfm").showModal()};
+$("cn").onclick=function(){$("cfm").close()};
+$("cy").onclick=function(){S.pool=parse(S.text);S.hist=[];$("cfm").close();if(save()){msg("已全部放回並清空紀錄");now()}else msg("儲存失敗，請確認瀏覽器沒有開無痕模式")};
+})();
+</script>
+</body>
+</html>
