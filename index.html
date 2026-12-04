@@ -219,6 +219,8 @@ function reload(){if(busy)return;try{var r=localStorage.getItem(KEY);if(r){S=Obj
 document.addEventListener("visibilitychange",function(){if(!document.hidden)reload()});
 window.addEventListener("pageshow",reload);window.addEventListener("focus",reload);
 window.addEventListener("storage",function(e){if(e.key===KEY)reload()});
+// 隱藏入口：1.5 秒內連點標題 5 次，進入管理頁（在主畫面 App 裡也能開，資料才會共用）
+var tt=0,tl=0;$("title").addEventListener("click",function(){var n=Date.now();tt=(n-tl<1500)?tt+1:1;tl=n;if(tt>=5){tt=0;location.href="admin.html"}});
 $("bear1").src=IMG.b1;$("paw").src=IMG.b3;
 render();fit();
 })();
