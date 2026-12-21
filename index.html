@@ -187,6 +187,7 @@ r.showModal()}
 $("rok").onclick=function(){$("res").close()};
 $("res").addEventListener("close",function(){busy=false;$("bDraw").disabled=false});
 // short drag: fires after about 24px
+var DRAG=55; // 往下拖多少像素才會抽獎，想更久就把數字加大
 var sy=null,fired=false,ptrs={},np=0,multi=false,lastZoom=0,lastScale=1,knob=$("knob"),mc=$("machine");
 function resetKnob(){sy=null;knob.classList.remove("drag");knob.style.transform=""}
 // 全頁面追蹤手指數量：只要同時有兩根手指（不管落在哪裡），就視為縮放手勢，不抽獎
@@ -198,7 +199,7 @@ function tend(e){if(e.touches.length===0){ptrs={};np=0;setTimeout(function(){mul
 document.addEventListener("touchend",tend,{passive:true,capture:true});document.addEventListener("touchcancel",tend,{passive:true,capture:true});
 if(window.visualViewport)window.visualViewport.addEventListener("resize",function(){var c=window.visualViewport.scale;if(Math.abs(c-lastScale)>0.001){lastScale=c;lastZoom=Date.now();fired=true;resetKnob()}});
 mc.addEventListener("pointerdown",function(e){if(np>1||multi||busy||zoomed()||Date.now()-lastZoom<700){fired=true;resetKnob();return}sy=e.clientY;fired=false;knob.classList.add("drag");try{mc.setPointerCapture(e.pointerId)}catch(x){}});
-mc.addEventListener("pointermove",function(e){if(sy===null||fired||np>1||multi)return;var dy=Math.max(0,e.clientY-sy);knob.style.transform="rotate("+Math.min(dy,24)*7+"deg)";if(dy>=24){fired=true;draw()}});
+mc.addEventListener("pointermove",function(e){if(sy===null||fired||np>1||multi)return;var dy=Math.max(0,e.clientY-sy);knob.style.transform="rotate("+Math.min(dy,DRAG)/DRAG*170+"deg)";if(dy>=DRAG){fired=true;draw()}});
 function end(){if(sy===null)return;sy=null;if(!fired)resetKnob()}
 mc.addEventListener("pointerup",end);mc.addEventListener("pointercancel",end);
 ["gesturestart","gesturechange"].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()})});
