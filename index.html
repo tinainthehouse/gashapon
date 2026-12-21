@@ -187,7 +187,7 @@ r.showModal()}
 $("rok").onclick=function(){$("res").close()};
 $("res").addEventListener("close",function(){busy=false;$("bDraw").disabled=false});
 // short drag: fires after about 24px
-var DRAG=55; // 往下拖多少像素才會抽獎，想更久就把數字加大
+var DRAG=75; // 往下拖多少像素才會抽獎，想更久就把數字加大
 var sy=null,fired=false,ptrs={},np=0,multi=false,lastZoom=0,lastScale=1,knob=$("knob"),mc=$("machine");
 function resetKnob(){sy=null;knob.classList.remove("drag");knob.style.transform=""}
 // 全頁面追蹤手指數量：只要同時有兩根手指（不管落在哪裡），就視為縮放手勢，不抽獎
