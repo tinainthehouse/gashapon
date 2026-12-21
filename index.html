@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="扭蛋機">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{--bg:#fbf6e6;--ink:#2b2540;--card:#fff;--line:#d9d2e8;--sub:#7a7295;--ol:#1c1b22;--m:#f7c948;--md:#d9a423;--ml:#ffe08a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1830;--ink:#f1edfb;--card:#2a2444;--line:#41396a;--sub:#a49cc6}}
@@ -65,7 +65,7 @@ main{flex:1;width:100%;display:flex;align-items:center;justify-content:center;mi
 /* controls */
 .bar{width:100%;max-width:440px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 18px 16px}
 .ib{width:48px;height:48px;border-radius:50%;border:3px solid var(--ol);background:var(--card);color:var(--ink);font:700 14px inherit;font-family:inherit;cursor:pointer;box-shadow:0 3px 0 var(--ol)}
-.pill{flex:1;height:54px;border-radius:27px;border:3px solid var(--ol);background:var(--m);color:var(--ol);font:900 19px "Zen Maru Gothic",sans-serif;box-shadow:0 5px 0 var(--ol);cursor:pointer}
+.pill{flex:1;height:54px;border-radius:27px;border:3px solid var(--ol);background:var(--m);color:var(--ol);font:900 19px "Zen Maru Gothic","Noto Sans TC","PingFang TC",sans-serif;box-shadow:0 5px 0 var(--ol);cursor:pointer}
 .pill:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ol)}
 .pill:disabled{opacity:.5}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--md);outline-offset:2px}
@@ -125,14 +125,12 @@ li small{color:var(--sub);white-space:nowrap}
 </div></div>
 </main>
 <div class="bar">
-<button class="ib" id="bList" aria-label="清單與紀錄">清單</button>
 <button class="pill" id="bDraw">抽獎</button>
 </div>
 
 <dialog id="res"><div class="cw"><div class="half t"><i id="ct"></i></div><div class="half b"><i id="cb"></i></div></div><p id="rname"></p><p id="rmeta"></p><div class="row" style="align-items:center"><img id="paw" class="paw" alt=""><button class="btn p" id="rok">好耶</button></div></dialog>
 
 
-<dialog id="lst"><div class="tabs"><button class="btn on" id="t1">剩餘</button><button class="btn" id="t2">紀錄</button></div><ul id="lul"></ul><div class="row"><button class="btn p" id="lx">關閉</button></div></dialog>
 
 
 <script>
@@ -141,12 +139,15 @@ var IMG={b1:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAM4AAACsCAYAAAAzI5OVA
 var KEY="gashapon-v1",MAX=2000,H=530;
 var THEMES=[["#f7c948","#d9a423","#ffe08a"],["#f58fb0","#d4688e","#ffc0d4"],["#6fb4f0","#438ccc","#a8d4fa"],["#7ed48a","#56ac62","#b3ecba"],["#f59a4a","#d17824","#ffc88f"]];
 var CAPS=["#74747c","#6a7fd4","#e8626b","#bfe8a8","#f2e6a8","#f0b8c0","#f5be6e","#a9d0f0","#a58bd8","#8fd8b8"];
-var S={title:"今天吃什麼？",text:"滷肉飯 * 2\n牛肉麵 * 2\n便當\n火鍋\n拉麵\n珍珠奶茶 * 3",remove:true,theme:0,pool:null,hist:[]};
+var S={title:"今天吃什麼？",text:"滷肉飯 * 2\n牛肉麵 * 2\n便當\n火鍋\n拉麵\n珍珠奶茶 * 3",remove:true,theme:0,pool:null,hist:[],drawn:null};
 var busy=false,$=function(i){return document.getElementById(i)};
 try{var raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function parse(t){var out=[];t.split(/\n/).forEach(function(l){l=l.trim();if(!l||out.length>=MAX)return;var m=l.match(/^(.+?)\s*[*＊×]\s*(\d+)$/),n=m?m[1]:l,c=m?+m[2]:1;c=Math.min(c,MAX-out.length);for(var i=0;i<c;i++)out.push(n)});return out}
 if(!S.pool)S.pool=parse(S.text);
+function norm(){if(!S.pool)S.pool=parse(S.text);if(!S.drawn||typeof S.drawn!=="object"){S.drawn={};S.hist.forEach(function(x){S.drawn[x.n]=(S.drawn[x.n]||0)+1})}}
+function nDrawn(){var n=0;for(var k in S.drawn)n+=S.drawn[k];return n}
+norm();
 if(typeof S.theme!=="number"||S.theme>=THEMES.length)S.theme=0;
 function theme(){var t=THEMES[S.theme],r=document.documentElement.style;r.setProperty("--m",t[0]);r.setProperty("--md",t[1]);r.setProperty("--ml",t[2])}
 var POS=(function(){var rows=[[92,[6,60,114,168]],[50,[30,84,138]],[8,[58,112,166]]],seed=5,o=[];function rnd(){seed=(seed*9301+49297)%233280;return seed/233280}
@@ -154,7 +155,7 @@ rows.forEach(function(r){r[1].forEach(function(x){o.push({x:x+rnd()*6-3,y:r[0]+r
 o.sort(function(a,b){return b.y-a.y||a.s-b.s});return o})();
 function balls(){var n=Math.min(S.pool.length,POS.length),h="";for(var i=0;i<n;i++){var p=POS[i];h+='<div class="ball" style="left:'+p.x+'px;top:'+p.y+'px;--dx:'+p.dx+';--dy:'+p.dy+';--r:'+p.r+';background:radial-gradient(circle at 35% 30%,#ffffff55,'+p.c+' 55%),'+p.c+'"></div>'}
 $("balls").innerHTML=h}
-function render(){$("title").textContent=S.title||"我的扭蛋機";document.title=S.title||"我的扭蛋機";$("count").textContent=S.pool.length?"機台裡還有 "+S.pool.length+" 顆，往下拖一下旋鈕":"機台是空的，請到管理頁新增獎項";balls();theme()}
+function render(){$("title").textContent=S.title||"我的扭蛋機";document.title=S.title||"我的扭蛋機";$("count").textContent=S.pool.length?"已抽 "+nDrawn()+" 次・往下拖一下旋鈕":"已抽 "+nDrawn()+" 次・機台是空的，請到管理頁補充";balls();theme()}
 function fit(){var m=$("main"),s=Math.min((m.clientWidth-16)/300,(m.clientHeight-8)/H,1.8);$("machine").style.transform="scale("+s+")"}
 window.addEventListener("resize",fit);
 function spin(){var k=$("knob");k.classList.remove("drag");k.style.transform="rotate(720deg)";setTimeout(function(){k.classList.add("drag");k.style.transform="";void k.offsetWidth;k.classList.remove("drag")},700)}
@@ -173,14 +174,14 @@ var d=$("drop");d.style.background="radial-gradient(circle at 35% 30%,#ffffff55,
 setTimeout(function(){
 d.classList.remove("fall");
 if(S.remove)S.pool.splice(i,1);
-S.hist.unshift({n:name,t:Date.now()});S.hist=S.hist.slice(0,300);save();render();
+S.hist.unshift({n:name,t:Date.now()});S.hist=S.hist.slice(0,1000);S.drawn[name]=(S.drawn[name]||0)+1;save();render();
 showRes(name,col);
 },780);
 },900)}
 function showRes(name,col){
 var r=$("res");$("ct").style.background=col;$("cb").style.background=col;
 var n=$("rname");n.textContent=name;n.style.animation="none";void n.offsetWidth;n.style.animation="";
-$("rmeta").textContent=S.pool.length?(S.remove?"還剩 "+S.pool.length+" 顆":"可以再抽一次"):"這是最後一顆了";
+$("rmeta").textContent=S.pool.length?"這是第 "+nDrawn()+" 次抽獎":"這是最後一顆了";
 r.querySelectorAll(".half").forEach(function(h){h.style.animation="none";void h.offsetWidth;h.style.animation=""});
 r.showModal()}
 $("rok").onclick=function(){$("res").close()};
@@ -203,19 +204,7 @@ mc.addEventListener("pointerup",end);mc.addEventListener("pointercancel",end);
 ["gesturestart","gesturechange"].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()})});
 $("bDraw").onclick=draw;
 document.addEventListener("keydown",function(e){if(e.code==="Space"&&!document.querySelector("dialog[open]")){e.preventDefault();draw()}});
-// list
-var tab=1;
-function list(){var u=$("lul"),src=[],right=[];
-if(tab===1){var m={};S.pool.forEach(function(n){if(m[n]===undefined){m[n]=0;src.push(n)}m[n]++});src.forEach(function(n){right.push("× "+m[n])})}
-else S.hist.forEach(function(x){src.push(x.n);right.push(new Date(x.t).toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit"}))});
-u.textContent="";
-if(!src.length){var e=document.createElement("div");e.className="empty";e.textContent=tab===1?"機台是空的，請到管理頁新增獎項":"還沒有抽獎紀錄";u.appendChild(e)}
-else{var f=document.createDocumentFragment();src.forEach(function(n,i){var li=document.createElement("li"),a=document.createElement("span"),b=document.createElement("small");a.textContent=n;b.textContent=right[i];li.appendChild(a);li.appendChild(b);f.appendChild(li)});u.appendChild(f)}
-$("t1").classList.toggle("on",tab===1);$("t2").classList.toggle("on",tab===2)}
-$("bList").onclick=function(){tab=1;reload();list();$("lst").showModal()};
-$("t1").onclick=function(){tab=1;list()};$("t2").onclick=function(){tab=2;list()};
-$("lx").onclick=function(){$("lst").close()};
-function reload(){if(busy)return;try{var r=localStorage.getItem(KEY);if(r){S=Object.assign(S,JSON.parse(r));render();if($("lst").open)list()}}catch(e){}}
+function reload(){if(busy)return;try{var r=localStorage.getItem(KEY);if(r){S=Object.assign(S,JSON.parse(r));norm();render()}}catch(e){}}
 document.addEventListener("visibilitychange",function(){if(!document.hidden)reload()});
 window.addEventListener("pageshow",reload);window.addEventListener("focus",reload);
 window.addEventListener("storage",function(e){if(e.key===KEY)reload()});
